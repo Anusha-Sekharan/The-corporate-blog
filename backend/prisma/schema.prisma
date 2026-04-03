@@ -1,0 +1,85 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  USER
+  AUTHOR
+  ADMIN
+}
+
+enum PostStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      Role     @default(USER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  posts     Post[]
+}
+
+model Post {
+  id           String         @id @default(uuid())
+  slug         String         @unique
+  title        String
+  content      Json           // Block editor content
+  excerpt      String?
+  status       PostStatus     @default(DRAFT)
+  authorId     String
+  author       User           @relation(fields: [authorId], references: [id])
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  publishedAt  DateTime?
+  categories   PostCategory[]
+  images       Image[]
+  viewsCount   Int            @default(0)
+  isSponsored  Boolean        @default(false)
+}
+
+model Category {
+  id        String         @id @default(uuid())
+  slug      String         @unique
+  name      String
+  posts     PostCategory[]
+}
+
+model PostCategory {
+  postId     String
+  categoryId String
+  post       Post     @relation(fields: [postId], references: [id])
+  category   Category @relation(fields: [categoryId], references: [id])
+
+  @@id([postId, categoryId])
+}
+
+model Image {
+  id        String   @id @default(uuid())
+  url       String
+  publicId  String   @unique
+  altText   String?
+  width     Int?
+  height    Int?
+  postId    String?
+  post      Post?    @relation(fields: [postId], references: [id])
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  action    String
+  userId    String?
+  details   Json
+  createdAt DateTime @default(now())
+}
